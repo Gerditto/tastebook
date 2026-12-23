@@ -115,7 +115,8 @@ function rRecipe() {
     ${src ? `<p>Forrás: <a href="${esc(src)}" target="_blank" rel="noopener noreferrer">${esc(r.site || new URL(src).hostname)}</a></p>` : ''}
   </div></div>
   <div class="band">
-    <div class="vtabs" role="group" aria-label="Változatok">${r.versions.map(x => `<button data-a="ver" data-i="${esc(x.id)}" aria-pressed="${x === v}">${esc(x.name)}</button>`).join('')}<button class="link" data-a="newver">Új változat</button></div><br>
+    <div class="vtabs" role="group" aria-label="Változatok">${r.versions.map(x => `<button data-a="ver" data-i="${esc(x.id)}" aria-pressed="${x === v}">${esc(x.name)}</button>`).join('')}<button class="link" data-a="newver">Új változat</button></div>
+    ${v !== orig ? '<div class="row" style="margin-top:12px"><button data-a="edit">Változat szerkesztése</button><button data-a="delver">Változat törlése</button></div>' : orig.base ? '<div class="row" style="margin-top:12px"><button data-a="restore">Importált recept visszaállítása</button></div>' : ''}<br>
     ${diff}
     <div class="rbody"><div><h2>Hozzávalók</h2>
       <div class="qty" style="margin-top:14px"><button data-a="less" aria-label="Kevesebb">−</button><strong>${base ? sv + ' adag' : String(k).replace('.', ',') + '× mennyiség'}</strong><button data-a="more" aria-label="Több">+</button>${S.serv && S.serv !== base ? '<button class="link" style="width:auto;font-size:15px" data-a="resetserv">Eredeti</button>' : ''}</div>
@@ -128,7 +129,7 @@ function rRecipe() {
     ${stat.length > 1 ? `<div><h3>Melyik változat vált be?</h3>${stat.sort((a, b) => b.a - a.a).map(s => `<div class="vbar${s.a === top ? ' top' : ''}"><span>${esc(s.x.name)}</span><i style="width:${s.a * 20}%"></i><b>${s.a.toFixed(1).replace('.', ',')} (${s.n}×)</b></div>`).join('')}</div>` : ''}
     ${logs.length ? `<div class="logs">${logs.map(l => `<article><h3>${esc(dfmt(l.date))}</h3><p>${esc(r.versions.find(x => x.id === l.vid)?.name || 'Törölt változat')} ${stars(l.rating)}</p>${blob(l.photo) ? `<img src="${blob(l.photo)}" alt="Fotó az elkészült ételről" loading="lazy">` : ''}${l.text ? `<p style="white-space:pre-wrap">${esc(l.text)}</p>` : ''}<div><button class="link" data-a="dellog" data-i="${esc(l.id)}">Bejegyzés törlése</button></div></article>`).join('')}</div>` : '<p>Még nem naplóztad ezt az ételt. Főzés után jegyezd fel, mit változtattál, és hogyan sikerült.</p>'}
   </div>
-  <div class="band"><div class="row">${downloads ? '<button data-a="pdfone">Recept letöltése PDF-ben</button>' : ''}${v !== orig ? '<button data-a="delver">Változat törlése</button>' : ''}<button data-a="delrec">Recept törlése</button></div></div>`;
+  <div class="band"><div class="row">${downloads ? '<button data-a="pdfone">Recept letöltése PDF-ben</button>' : ''}<button data-a="delrec">Recept törlése</button></div></div>`;
 }
 
 const weekDays = () => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + S.week); return Array.from({ length: 7 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return iso(x); }); };
@@ -171,18 +172,18 @@ const clean = o => ({ desc: String(o.desc || '').trim().slice(0, 1200), servings
 // draft: {mode:'new'|'edit'|'version', rid, vid, title, source, site, cats, tags, note, vname, why, f:{desc,servings,prep,cook,total,ings,steps}}
 function editor(d) {
   S.draft = d; const f = d.f, isV = d.mode === 'version', imp = d.mode === 'new' && d.source, r = rec(d.rid);
-  const lock = d.mode === 'edit' && d.vid === r?.versions[0].id && r.source;
+  const own = isV || d.mode === 'edit' && d.vid !== r?.versions[0].id; // saját változat: neve és indoklása is van
   const area = (id, lab, v, rows, hint = '') => `<div class="fld"><label for="${id}">${lab}</label><textarea id="${id}" rows="${rows}">${esc(v)}</textarea>${hint ? `<span class="hint">${hint}</span>` : ''}</div>`;
   const inp = (id, lab, v, x = '') => `<div class="fld"><label for="${id}">${lab}</label><input id="${id}" value="${esc(v)}" ${x}></div>`;
-  open(`<form id="edform"><h2>${isV ? 'Saját változat' : d.mode === 'edit' ? 'Recept szerkesztése' : imp ? 'Nézd át mentés előtt' : 'Új recept'}</h2>
+  open(`<form id="edform"><h2>${isV ? 'Saját változat' : d.mode === 'edit' ? own ? 'Változat szerkesztése' : 'Recept szerkesztése' : imp ? 'Nézd át mentés előtt' : 'Új recept'}</h2>
   ${d.warn ? `<p class="busy">${esc(d.warn)}</p>` : ''}
-  ${isV ? inp('e-vname', 'A változat neve', d.vname || '', 'required maxlength="60" placeholder="Például: kevesebb cukorral"') + inp('e-why', 'Mit változtattál, és miért?', d.why || '') : inp('e-title', 'Név', d.title || '', 'required maxlength="160"')}
+  ${own ? inp('e-vname', 'A változat neve', d.vname || '', 'required maxlength="60" placeholder="Például: kevesebb cukorral"') + inp('e-why', 'Mit változtattál, és miért?', d.why || '') : ''}
+  ${isV ? '' : inp('e-title', own ? 'A recept neve (minden változatnál közös)' : 'Név', d.title || '', 'required maxlength="160"')}
   ${isV ? '' : `<div class="fld"><label for="e-photo">Fotó</label><div id="e-prev"></div><input id="e-photo" type="file" accept="image/jpeg,image/png,image/webp"${assets ? '' : ' disabled'}></div>`}
-  ${lock ? '<p class="hint">Az importált eredeti hozzávalói és lépései változatlanok maradnak. Ha ezeket módosítanád, készíts saját változatot.</p>' : `
   ${area('e-desc', 'Rövid leírás', f.desc, 2)}
   <div class="two">${inp('e-servings', 'Adag', f.servings || '', 'type="number" min="0" max="200" inputmode="numeric"')}${inp('e-prep', 'Előkészítés (perc)', f.prep || '', 'type="number" min="0" inputmode="numeric"')}${inp('e-cook', 'Főzés (perc)', f.cook || '', 'type="number" min="0" inputmode="numeric"')}</div>
   ${area('e-ings', 'Hozzávalók', f.ings, 9, 'Soronként egy, elöl a mennyiséggel. A kettőspontra végződő sor alcím lesz, például „A krémhez:”')}
-  ${area('e-steps', 'Elkészítés', f.steps, 9, 'Soronként egy lépés.')}`}
+  ${area('e-steps', 'Elkészítés', f.steps, 9, 'Soronként egy lépés.')}
   ${isV ? '' : inp('e-cats', 'Kategóriák', d.cats || '', 'list="catlist" placeholder="Például: Leves, Vasárnapi ebéd"') + inp('e-tags', 'Címkék', d.tags || '', 'placeholder="Például: gyors, vegetáriánus"') + area('e-note', 'Saját megjegyzés', d.note || '', 2)}
   <datalist id="catlist">${uniq('cats').map(c => `<option value="${esc(c)}">`).join('')}</datalist>
   <div class="row"><button class="pri">Mentés</button><button type="button" data-a="cancel">Mégse</button></div></form>`);
@@ -205,7 +206,13 @@ const saveDraft = safe(async () => {
   } else {
     const r = await fresh(id); if (!r) { toast('Ezt a receptet közben törölték.'); return; }
     if (d.mode === 'version') { vid = uid(); await patch('recipes', id, { cur: vid, versions: [...r.versions, { id: vid, name: d.vname.trim(), why: (d.why || '').trim(), created: Date.now(), content: c }] }); }
-    else { const lock = vid === r.versions[0].id && r.source; await patch('recipes', id, { ...meta, ...(lock ? {} : { versions: r.versions.map(v => v.id === vid ? { ...v, content: c } : v) }) }); }
+    else {
+      const v = r.versions.find(x => x.id === vid); if (!v) { toast('Ezt a változatot közben törölték.'); return; }
+      const first = v === r.versions[0], changed = JSON.stringify(clean(v.content)) !== JSON.stringify(c);
+      // az importált recept első módosításakor félretesszük a letöltött állapotot, hogy vissza lehessen állítani
+      const next = { ...v, content: c, ...(first ? r.source && changed && !v.base ? { base: v.content } : {} : { name: d.vname.trim(), why: (d.why || '').trim() }) };
+      await patch('recipes', id, { ...meta, versions: r.versions.map(x => x.id === vid ? next : x) });
+    }
   }
   close(); S.rid = id; S.vid = vid; S.serv = 0; $('impurl').value = '';
   toast(lost ? 'A recept elmentve, de a fotót nem sikerült feltölteni.' : 'Elmentve.');
@@ -378,7 +385,7 @@ const A = {
   rate: i => patch('recipes', S.rid, { rating: cur().rating === +i ? 0 : +i }),
   ver: i => { S.vid = i; S.serv = 0; const y = scrollY; rRecipe(); scrollTo(0, y); return patch('recipes', S.rid, { cur: i }); },
   newver: () => { const v = ver(cur(), S.vid); editor({ mode: 'version', rid: S.rid, vname: '', why: '', f: toF(v.content) }); },
-  edit: () => { const r = cur(), v = ver(r, S.vid); S.blob = null; editor({ mode: 'edit', rid: r.id, vid: v.id, title: r.title, photo: r.photo, cats: (r.cats || []).join(', '), tags: (r.tags || []).join(', '), note: r.note, f: toF(v.content) }); },
+  edit: () => { const r = cur(), v = ver(r, S.vid); S.blob = null; editor({ mode: 'edit', rid: r.id, vid: v.id, vname: v.name, why: v.why, title: r.title, photo: r.photo, cats: (r.cats || []).join(', '), tags: (r.tags || []).join(', '), note: r.note, f: toF(v.content) }); },
   less: () => { const b = pos(ver(cur(), S.vid).content.servings); S.serv = b ? Math.max(1, (S.serv || b) - 1) : Math.max(.5, (S.serv || 1) - .5); rRecipe(); },
   more: () => { const b = pos(ver(cur(), S.vid).content.servings); S.serv = b ? (S.serv || b) + 1 : (S.serv || 1) + .5; rRecipe(); },
   resetserv: () => { S.serv = 0; rRecipe(); },
@@ -392,6 +399,7 @@ const A = {
   lograte: i => { S.lograte = +i; [...$('l-stars').children].forEach((b, n) => b.textContent = n < i ? '★' : '☆'); },
   dellog: async i => { if (await ask('Törlöd ezt a naplóbejegyzést?', 'Törlöm')) return del('log', i); },
   delver: async () => { const id = ver(cur(), S.vid).id; if (!await ask('Törlöd ezt a változatot? A naplóbejegyzései megmaradnak.', 'Törlöm')) return; const r = await fresh(S.rid); S.vid = ''; return patch('recipes', S.rid, { cur: r.versions[0].id, versions: r.versions.filter(v => v.id !== id) }); },
+  restore: async () => { if (!await ask('Visszaállítod az eredetit arra, ahogy importáltad? A rajta végzett módosításaid elvesznek.', 'Visszaállítom')) return; const r = await fresh(S.rid); S.serv = 0; return patch('recipes', S.rid, { versions: r.versions.map((v, i) => { if (i || !v.base) return v; const { base, ...o } = v; return { ...o, content: base }; }) }); },
   delrec: async () => { const r = cur(); if (!await ask('Végleg törlöd ezt a receptet a változataival és a naplójával együtt: ' + r.title + '?', 'Törlöm')) return; await Promise.all(S.log.filter(l => l.rid === r.id).map(l => del('log', l.id))); await del('recipes', r.id); location.hash = 'receptek'; toast('Törölve.'); },
   pdfone: () => pdf([cur()], S.vid), pdfall: () => { const r = shown(); return r.length ? pdf(r) : toast('Nincs letölthető recept.'); },
   ai: () => aiDialog(), aichip: i => { $('a-q').value = i; $('a-q').focus(); }, aiver: aiVersion,
