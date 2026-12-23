@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tastebook</title>
+<meta name="description" content="Saját digitális receptkönyv: importálás linkről, saját változatok, főzési napló, heti menü és bevásárlólista.">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#f5bb3d">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="app.css">
+</head><body>
+<div id="login" hidden><div class="lart" aria-hidden="true"></div><form id="loginform">
+  <h1>Tastebook</h1><p>Lépj be a receptkönyvedbe.</p>
+  <p id="loginmsg" class="busy" role="status" hidden></p>
+  <div class="fld" id="emailfld"><label for="email">Email-cím</label><input id="email" type="email" autocomplete="email" required></div>
+  <div class="fld"><label for="password">Jelszó</label><input id="password" type="password" autocomplete="current-password" minlength="10" required></div>
+  <button class="pri" id="loginbtn">Belépés</button>
+  <div class="row"><button type="button" class="link" id="signup">Első belépés, fiókot hozok létre</button><button type="button" class="link" id="forgot">Elfelejtettem a jelszavam</button></div>
+</form></div>
+<header id="top">
+  <a class="logo" href="#receptek">Tastebook</a>
+  <nav aria-label="Fő menü">
+    <a href="#receptek"><svg viewBox="0 0 24 24"><path d="M5 4h10a4 4 0 0 1 4 4v12H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg>Receptek</a>
+    <a href="#menu"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg>Heti menü</a>
+    <a href="#bevasarlas"><svg viewBox="0 0 24 24"><path d="M4 9h16l-2 11H6zM8 9l3-6M16 9l-3-6"/></svg>Bevásárlás</a>
+    <a href="#kamra"><svg viewBox="0 0 24 24"><path d="M8 3h8v4H8zM6 10a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v11H6zM6 13h12"/></svg>Itthon van</a>
+  </nav>
+  <button id="logout" class="link">Kilépés</button>
+</header>
+<p id="notice" role="status" hidden></p>
+
+<main>
+<section id="v-receptek" class="view">
+  <div class="band hero">
+    <div class="heroin">
+      <div>
+        <h1>Mi kerüljön a receptkönyvedbe?</h1>
+        <form id="impform">
+          <label for="impurl">Recept linkje</label>
+          <div class="row"><input id="impurl" type="text" inputmode="url" autocomplete="off" placeholder="https://…"><button class="pri">Importálás</button></div>
+        </form>
+        <div class="row alt"><button data-a="photoimp" id="photobtn">Fényképről</button><button data-a="textimp">Bemásolt szövegből</button><button data-a="manual">Kézzel írom be</button></div>
+        <input id="photofile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      </div>
+      <div id="art" aria-hidden="true"></div>
+    </div>
+  </div>
+  <div class="band">
+    <div id="loading">Receptek betöltése…</div>
+    <div id="empty" hidden>
+      <h2>Még üres a könyved</h2>
+      <p>Illessz be fent egy linket, vagy nézz szét három klasszikus mintarecepttel. A mintákat bármikor törölheted.</p>
+      <button class="pri" data-a="samples">Mintareceptek betöltése</button>
+    </div>
+    <div id="book" hidden>
+      <div class="filters">
+        <input id="q" type="search" placeholder="Keresés névre, hozzávalóra, címkére" aria-label="Keresés">
+        <select id="fstatus" aria-label="Állapot"></select>
+        <select id="ftag" aria-label="Címke"></select>
+        <select id="sort" aria-label="Sorrend"><option value="new">Legújabb elöl</option><option value="abc">Névsorban</option><option value="rate">Legjobbra értékelt</option><option value="time">Leggyorsabb</option></select>
+      </div>
+      <div id="cats" class="chips"></div>
+      <div id="cards"></div>
+      <div class="row end"><button data-a="pdfall">Könyv letöltése PDF-ben</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-recept" class="view" hidden></section>
+
+<section id="v-menu" class="view" hidden>
+  <div class="band tint"><h1>Heti menü</h1>
+    <div class="row"><button data-a="week" data-i="-7" aria-label="Előző hét">Előző</button><strong id="weekname"></strong><button data-a="week" data-i="7" aria-label="Következő hét">Következő</button><button class="pri" data-a="week2shop">Hozzávalók a bevásárlólistára</button></div></div>
+  <div class="band"><div id="week"></div></div>
+</section>
+
+<section id="v-bevasarlas" class="view" hidden>
+  <div class="band tint"><h1>Bevásárlólista</h1>
+    <form id="shopform" class="row"><input id="shopnew" aria-label="Új tétel" placeholder="Például 2 l tej" autocomplete="off"><button class="pri">Hozzáadás</button></form></div>
+  <div class="band"><div id="shop"></div></div>
+</section>
+
+<section id="v-kamra" class="view" hidden>
+  <div class="band tint"><h1>Mit főzzek abból, ami itthon van?</h1>
+    <form id="panform" class="row"><input id="pannew" aria-label="Alapanyag" placeholder="Például csirkemell, tojás" autocomplete="off"><button class="pri">Hozzáadás</button></form>
+    <div id="pantry" class="chips"></div></div>
+  <div class="band"><div id="matches"></div></div>
+</section>
+</main>
+
+<dialog id="dlg"></dialog>
+<dialog id="cook"></dialog>
+<dialog id="ask"></dialog>
+<div id="toast" role="status"></div>
+<script src="kitchen.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="web.js"></script>
+</body></html>
