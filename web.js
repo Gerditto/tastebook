@@ -42,7 +42,7 @@
 
   // --- Belépés
   const msg = t => { $('loginmsg').textContent = t; $('loginmsg').hidden = !t; };
-  const errText = e => /invalid login/i.test(e.message) ? 'Hibás email-cím vagy jelszó.' : /not confirmed/i.test(e.message) ? 'Előbb erősítsd meg az email-címedet a kapott levélben.' : /rate|seconds/i.test(e.message) ? 'Túl sok próbálkozás. Várj egy kicsit, és próbáld újra.' : /password/i.test(e.message) ? 'Ez a jelszó nem elég erős. Legalább 10 karakter legyen.' : 'Nem sikerült. Próbáld újra később.';
+  const errText = e => /invalid login/i.test(e.message) ? 'Hibás email-cím vagy jelszó.' : /not confirmed/i.test(e.message) ? 'Előbb erősítsd meg az email-címedet a kapott levélben.' : /seconds/i.test(e.message) ? 'Az előző levél már úton van. Nézd meg a postafiókodat és a levélszemetet is. Új levelet egy perc múlva kérhetsz.' : /rate/i.test(e.message) ? 'Túl sok próbálkozás. Várj egy kicsit, és próbáld újra.' : /password/i.test(e.message) ? 'Ez a jelszó nem elég erős. Legalább 10 karakter legyen.' : 'Nem sikerült. Próbáld újra később.';
   const here = location.origin + location.pathname;
   const out = () => { document.body.classList.add('out'); $('login').hidden = false; };
   async function enter(u) {
