@@ -42,7 +42,7 @@
 
   // --- Belépés
   const msg = t => { $('loginmsg').textContent = t; $('loginmsg').hidden = !t; };
-  const errText = e => /invalid login/i.test(e.message) ? 'Hibás email-cím vagy jelszó.' : /not confirmed/i.test(e.message) ? 'Előbb erősítsd meg az email-címedet a kapott levélben.' : /seconds/i.test(e.message) ? 'Az előző levél már úton van. Nézd meg a postafiókodat és a levélszemetet is. Új levelet egy perc múlva kérhetsz.' : /rate/i.test(e.message) ? 'Túl sok próbálkozás. Várj egy kicsit, és próbáld újra.' : /password/i.test(e.message) ? 'Ez a jelszó nem elég erős. Legalább 10 karakter legyen.' : 'Nem sikerült. Próbáld újra később.';
+  const errText = e => /invalid login/i.test(e.message) ? 'Hibás email-cím vagy jelszó.' : /not confirmed/i.test(e.message) ? 'Előbb erősítsd meg az email-címedet a kapott levélben.' : /seconds/i.test(e.message) ? 'Az előző levél már úton van. Újat egy perc múlva kérhetsz.' : /rate/i.test(e.message) ? 'Túl sok próbálkozás. Várj egy kicsit, és próbáld újra.' : /password/i.test(e.message) ? 'Ez a jelszó nem elég erős. Legalább 10 karakter legyen.' : 'Nem sikerült. Próbáld újra később.';
   const here = location.origin + location.pathname;
   const out = () => { document.body.classList.add('out'); $('login').hidden = false; };
   async function enter(u) {
@@ -56,11 +56,6 @@
     if (recovering) { ok(await sb.auth.updateUser({ password: $('password').value })); recovering = false; $('emailfld').hidden = false; const { user: u } = ok(await sb.auth.getUser()); return enter(u); }
     enter(ok(await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value })).user);
   })(e); });
-  $('signup').addEventListener('click', run(async () => {
-    if (!$('loginform').reportValidity()) return;
-    const d = ok(await sb.auth.signUp({ email: $('email').value.trim(), password: $('password').value, options: { emailRedirectTo: here } }));
-    d.session ? await enter(d.user) : msg('Küldtem egy levelet a megerősítéshez. Kattints benne a linkre, aztán lépj be itt.');
-  }));
   $('forgot').addEventListener('click', run(async () => { if (!$('email').reportValidity()) return; ok(await sb.auth.resetPasswordForEmail($('email').value.trim(), { redirectTo: here })); msg('Ha van ilyen fiók, elküldtem a levelet az új jelszóhoz.'); }));
   $('logout').addEventListener('click', async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); });
   sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; out(); $('emailfld').hidden = true; $('email').required = false; $('password').value = ''; msg('Add meg az új jelszavadat, majd kattints a Belépés gombra.'); } });
