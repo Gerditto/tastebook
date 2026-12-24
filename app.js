@@ -191,15 +191,18 @@ function editor(d) {
 }
 function preview() { const e = $('e-prev'); if (!e) return; const src = S.blob ? URL.createObjectURL(S.blob) : blob(S.draft.photo); e.innerHTML = src ? `<img src="${src}" alt="A recept fotója" style="max-height:200px;border-radius:10px"><button type="button" class="link" data-a="nophoto">Fotó eltávolítása</button>` : ''; }
 const toF = c => ({ desc: c.desc, servings: c.servings, prep: c.prep, cook: c.cook, total: c.total, ings: c.ings.join('\n'), steps: c.steps.join('\n') });
-$('dlg').addEventListener('input', e => { const d = S.draft; if (!d) return; const k = e.target.id.replace(/^e-/, ''); if (k === 'photo') return; if (k in d.f) d.f[k] = e.target.value; else d[k] = e.target.value; });
+const take = el => { const d = S.draft; if (!d) return; const k = el.id.replace(/^e-/, ''); if (k === 'photo') return; if (k in d.f) d.f[k] = el.value; else d[k] = el.value; };
+$('dlg').addEventListener('input', e => take(e.target));
 $('dlg').addEventListener('change', e => { if (e.target.id === 'e-photo' && e.target.files[0]) { S.blob = e.target.files[0]; preview(); } });
 
 const saveDraft = safe(async () => {
+  // mentéskor a mezők tényleges tartalma számít, akkor is, ha a telefon billentyűzete nem jelezte a módosítást
+  document.querySelectorAll('#edform [id^="e-"]').forEach(el => { if ('value' in el) take(el); });
   const d = S.draft, f = d.f, c = clean({ ...f, ings: lines(f.ings), steps: lines(f.steps), total: pos(f.prep) || pos(f.cook) ? 0 : f.total });
   let photo = d.photo || '', lost = false;
   if (S.blob) try { photo = await upload(S.blob); } catch (e) { console.error(e); lost = true; }
   const meta = { title: (d.title || '').trim(), photo, cats: list(d.cats), tags: list(d.tags), note: (d.note || '').trim() };
-  let id = d.rid, vid = d.vid;
+  let id = d.rid, vid = d.vid, same = false;
   if (d.mode === 'new') {
     id = uid(); vid = 'orig';
     await put('recipes', id, { ...meta, source: d.source || '', site: d.site || '', status: 'kipróbálandó', rating: 0, created: Date.now(), cur: 'orig', versions: [{ id: 'orig', name: 'Eredeti', why: '', created: Date.now(), content: c }] });
@@ -211,11 +214,13 @@ const saveDraft = safe(async () => {
       const first = v === r.versions[0], changed = JSON.stringify(clean(v.content)) !== JSON.stringify(c);
       // az importált recept első módosításakor félretesszük a letöltött állapotot, hogy vissza lehessen állítani
       const next = { ...v, content: c, ...(first ? r.source && changed && !v.base ? { base: v.content } : {} : { name: d.vname.trim(), why: (d.why || '').trim() }) };
-      await patch('recipes', id, { ...meta, versions: r.versions.map(x => x.id === vid ? next : x) });
+      const pick = (x, y) => JSON.stringify([x.title, x.photo || '', x.cats || [], x.tags || [], x.note || '', y.name, y.why || '']);
+      same = !changed && pick(meta, next) === pick(r, v);
+      if (!same) await patch('recipes', id, { ...meta, versions: r.versions.map(x => x.id === vid ? next : x) });
     }
   }
   close(); S.rid = id; S.vid = vid; S.serv = 0; $('impurl').value = '';
-  toast(lost ? 'A recept elmentve, de a fotót nem sikerült feltölteni.' : 'Elmentve.');
+  toast(lost ? 'A recept elmentve, de a fotót nem sikerült feltölteni.' : same ? 'Nem volt módosítás, a recept változatlan.' : 'Elmentve.');
   location.hash === '#recept-' + id ? render() : location.hash = 'recept-' + id;
 });
 
